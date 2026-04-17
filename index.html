@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Operação Reciclagem Crisoverde</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+    touch-action: none;
+  }
+  #wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    max-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* ── OVERLAYS ─────────────────────────────────────────── */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .hidden { display: none !important; }
+
+  /* MENU */
+  #menuScreen {
+    background: linear-gradient(160deg, #1a5c1a 0%, #3aaa3a 60%, #1a5c1a 100%);
+  }
+  .menu-panel {
+    background: rgba(255,255,255,0.92);
+    border: 5px solid #228B22;
+    border-radius: 24px;
+    padding: clamp(20px,4vw,40px) clamp(24px,5vw,50px);
+    text-align: center;
+    max-width: min(90vw, 480px);
+    width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+  }
+  .menu-panel h1 {
+    font-size: clamp(1.4rem, 5vw, 2.2rem);
+    color: #228B22;
+    text-shadow: 2px 2px 0 #b6efb6;
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+  .menu-panel .subtitle {
+    font-size: clamp(0.75rem, 2.5vw, 1rem);
+    color: #555;
+    margin-bottom: 18px;
+  }
+  .bins-legend {
+    display: flex;
+    justify-content: center;
+    gap: clamp(6px, 2vw, 14px);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .bin-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: clamp(0.6rem, 2vw, 0.78rem);
+    font-weight: bold;
+    gap: 3px;
+  }
+  .bin-chip .dot {
+    width: clamp(22px,5vw,30px);
+    height: clamp(22px,5vw,30px);
+    border-radius: 6px;
+    border: 2px solid rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1em;
+  }
+  .instructions {
+    font-size: clamp(0.65rem, 2.2vw, 0.82rem);
+    color: #444;
+    background: #f0fff0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    line-height: 1.6;
+    text-align: left;
+  }
+  .btn-play {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: clamp(12px,3vw,16px) clamp(30px,8vw,60px);
+    font-size: clamp(1rem, 3.5vw, 1.3rem);
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(34,197,94,0.4);
+    transition: transform 0.12s, box-shadow 0.12s;
+    letter-spacing: 1px;
+  }
+  .btn-play:active { transform: scale(0.96); box-shadow: none; }
+
+  /* TRANSITION */
+  #transitionScreen {
+    background: linear-gradient(160deg, #87ceeb 0%, #c8ebff 100%);
+  }
+  .trans-panel {
+    background: rgba(255,255,255,0.93);
+    border: 5px solid #FFD700;
+    border-radius: 24px;
+    padding: clamp(20px,4vw,36px) clamp(24px,5vw,50px);
+    text-align: center;
+    max-width: min(90vw, 500px);
+    width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+  }
+  .trans-panel h2 { font-size: clamp(1.1rem,4vw,1.6rem); color:#228B22; margin-bottom:6px; }
+  .trans-level  { font-size: clamp(2rem,9vw,4rem); font-weight:bold; color:#FFD700; text-shadow:2px 2px 0 #b87800; margin:8px 0; }
+  .trans-desc   { font-size: clamp(0.72rem,2.3vw,0.95rem); color:#555; margin-bottom:10px; }
+  .trans-info   { font-size: clamp(0.68rem,2vw,0.85rem); color:#333; background:#fffbea; border-radius:8px; padding:8px 14px; margin-bottom:14px; line-height:1.7; }
+  .trans-score  { font-size: clamp(0.78rem,2.5vw,1rem); color:#008000; font-weight:bold; margin-bottom:14px; }
+
+  /* GAME OVER */
+  #gameOverScreen {
+    background: linear-gradient(160deg, #1a4c1a 0%, #3a8a3a 100%);
+  }
+  .over-panel {
+    background: rgba(255,255,255,0.93);
+    border: 5px solid #228B22;
+    border-radius: 24px;
+    padding: clamp(18px,4vw,36px) clamp(20px,5vw,50px);
+    text-align: center;
+    max-width: min(90vw, 480px);
+    width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+  }
+  .over-panel h2 { font-size: clamp(1.5rem,6vw,2.4rem); color:#228B22; margin-bottom:8px; }
+  .over-score   { font-size: clamp(2rem,9vw,3.5rem); color:#006400; font-weight:bold; margin-bottom:10px; }
+  .over-msg     { font-size: clamp(0.75rem,2.5vw,0.95rem); color:#444; margin-bottom:18px; }
+  .over-btns    { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn-over {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: clamp(10px,2.5vw,14px) clamp(18px,5vw,34px);
+    font-size: clamp(0.85rem,2.8vw,1.05rem);
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(34,197,94,0.35);
+    transition: transform 0.12s;
+  }
+  .btn-over:active { transform: scale(0.95); }
+
+  /* HUD overlay while playing */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    pointer-events: none;
+    z-index: 5;
+    padding: 6px 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  #hud.hidden { display: none; }
+  .hud-box {
+    background: rgba(0,0,0,0.52);
+    border-radius: 10px;
+    padding: 4px 10px 5px;
+    color: #fff;
+    font-size: clamp(0.65rem, 2.2vw, 0.88rem);
+    line-height: 1.4;
+  }
+  .hud-score { font-size: clamp(1rem,3.5vw,1.4rem); color:#FFD700; font-weight:bold; }
+  .hud-time  { font-size: clamp(1rem,3.5vw,1.4rem); font-weight:bold; }
+  .hud-time.urgent { color:#ff4444; animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from{opacity:1} to{opacity:0.5} }
+
+  /* time bar */
+  #timeBarWrap {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 10px;
+    background: rgba(0,0,0,0.25);
+    z-index: 6;
+    pointer-events: none;
+  }
+  #timeBar {
+    height: 100%;
+    background: #22c55e;
+    transition: background 0.3s;
+    border-radius: 0 5px 5px 0;
+  }
+  #timeBarWrap.hidden, #timeBarWrap.game-hidden { display: none; }
+
+  /* Mobile touch controls */
+  #touchControls {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: clamp(8px,2vw,16px);
+    z-index: 5;
+    pointer-events: none;
+  }
+  #touchControls.hidden { display: none; }
+  .touch-btn {
+    background: rgba(0,0,0,0.38);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 50%;
+    width: clamp(56px,14vw,80px);
+    height: clamp(56px,14vw,80px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.4rem,5vw,2rem);
+    color: #fff;
+    cursor: pointer;
+    pointer-events: all;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.1s;
+    touch-action: manipulation;
+  }
+  .touch-btn:active { background: rgba(255,255,255,0.22); }
+</style>
+</head>
+<body>
+<div id="wrapper">
+  <!-- TIME BAR -->
+  <div id="timeBarWrap" class="hidden">
+    <div id="timeBar" style="width:100%"></div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-box">
+      <div style="font-size:clamp(0.6rem,1.8vw,0.78rem)">Pontos</div>
+      <div class="hud-score" id="hudScore">0</div>
+      <div id="hudLevel" style="font-size:clamp(0.6rem,1.8vw,0.75rem)">Nível: Fácil</div>
+    </div>
+    <div class="hud-box" style="text-align:right">
+      <div style="font-size:clamp(0.6rem,1.8vw,0.78rem)">Tempo</div>
+      <div class="hud-time" id="hudTime">30s</div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="touchControls" class="hidden">
+    <div class="touch-btn" id="btnLeft">◀</div>
+    <div class="touch-btn" id="btnRight">▶</div>
+  </div>
+
+  <!-- MENU SCREEN -->
+  <div class="overlay" id="menuScreen">
+    <div class="menu-panel">
+      <h1>♻ Operação Reciclagem<br>Crisoverde</h1>
+      <p class="subtitle">Separe o lixo nas lixeiras corretas!</p>
+      <div class="bins-legend">
+        <div class="bin-chip"><div class="dot" style="background:#FFD200">♻</div><span>Metal</span></div>
+        <div class="bin-chip"><div class="dot" style="background:#DC3232">♻</div><span>Plástico</span></div>
+        <div class="bin-chip"><div class="dot" style="background:#1ea03c">♻</div><span>Vidro</span></div>
+        <div class="bin-chip"><div class="dot" style="background:#1e64dc">♻</div><span>Papel</span></div>
+      </div>
+      <div class="instructions">
+        📱 <b>Celular:</b> Use os botões ◀ ▶ na tela<br>
+        ⌨️ <b>PC:</b> Teclas ← → ou A / D<br>
+        🎯 Direcione o item para a lixeira certa<br>
+        ⚠️ As lixeiras trocam de lugar entre níveis!
+      </div>
+      <img src="" alt="">
+      <button class="btn-play" id="btnPlay">🌿 JOGAR</button>
+    </div>
+  </div>
+
+  <!-- TRANSITION SCREEN -->
+  <div class="overlay hidden" id="transitionScreen">
+    <div class="trans-panel">
+      <h2>🏆 Próximo Nível!</h2>
+      <div class="trans-level" id="transLevelName">Médio</div>
+      <div class="trans-desc" id="transDesc">Agora mais rápido!</div>
+      <div class="trans-info" id="transInfo"></div>
+      <div class="trans-score" id="transScore"></div>
+      <button class="btn-play" id="btnContinue">▶ CONTINUAR</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div class="overlay hidden" id="gameOverScreen">
+    <div class="over-panel">
+      <h2>🌿 Fim de Jogo!</h2>
+      <div class="over-score" id="overScore">0 pontos</div>
+      <div class="over-msg" id="overMsg"></div>
+      <div class="over-btns">
+        <button class="btn-over" id="btnAgain">🔄 Jogar Novamente</button>
+        <button class="btn-over" id="btnMenu" style="background:linear-gradient(135deg,#64748b,#475569)">🏠 Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  SETUP
+// ══════════════════════════════════════════════════════════════
+const canvas = document.getElementById('gameCanvas');
+const ctx    = canvas.getContext('2d');
+
+// Responsive sizing
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  canvas.width  = vw;
+  canvas.height = vh;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Colors ───────────────────────────────────────────────────
+const COLORS = {
+  skyTop:   '#87CEEB',
+  skyBot:   '#C8EBFF',
+  grass:    '#3CA03C',
+  ground:   '#654321',
+  yellow:   '#FFD200',
+  red:      '#DC3232',
+  greenBin: '#1ea03c',
+  blue:     '#1e64dc',
+  darkGray: '#505050',
+  orange:   '#FF8C00',
+  silver:   '#C0C0C0',
+  white:    '#ffffff',
+  black:    '#0a0a0a',
+};
+
+// ── Items ─────────────────────────────────────────────────────
+const ITEMS_DATA = [
+  { name: 'Garrafa PET',      bin: 'red',    color: '#00B4FF', shape: 'bottle'       },
+  { name: 'Lata de Alumínio', bin: 'yellow', color: '#C0C0C0', shape: 'can'          },
+  { name: 'Garrafa de Vidro', bin: 'green',  color: '#78C878', shape: 'glass_bottle' },
+  { name: 'Jornal',           bin: 'blue',   color: '#F5F5C8', shape: 'paper'        },
+  { name: 'Caixa de Papelão', bin: 'blue',   color: '#D2A050', shape: 'box'          },
+  { name: 'Sacola Plástica',  bin: 'red',    color: '#FFFFB4', shape: 'bag'          },
+  { name: 'Lata de Tinta',    bin: 'yellow', color: '#C86432', shape: 'paint_can'    },
+  { name: 'Revista',          bin: 'blue',   color: '#FFDCB4', shape: 'paper'        },
+];
+
+const BINS_BASE = [
+  { color: 'yellow', label: 'Metal',    clr: COLORS.yellow,   xRatio: 0.22 },
+  { color: 'red',    label: 'Plástico', clr: COLORS.red,      xRatio: 0.40 },
+  { color: 'green',  label: 'Vidro',    clr: COLORS.greenBin, xRatio: 0.60 },
+  { color: 'blue',   label: 'Papel',    clr: COLORS.blue,     xRatio: 0.78 },
+];
+
+// ── Levels ────────────────────────────────────────────────────
+const LEVELS = [
+  { nome: 'Fácil',   tempo: 30, velMin: 1.4, velMax: 2.4 },
+  { nome: 'Médio',   tempo: 25, velMin: 2.2, velMax: 3.8 },
+  { nome: 'Difícil', tempo: 20, velMin: 3.2, velMax: 5.0 },
+];
+
+// ── State ─────────────────────────────────────────────────────
+const STATE = { MENU:'menu', GAME:'game', TRANSITION:'transition', OVER:'over' };
+let state, score, currentLevel, timer, items, floats, spawnTimer, bins;
+let SIDE_SPEED = 7;
+let SPAWN_INTERVAL = 130;
+let MAX_ITEMS = 3;
+let keys = {};
+
+// Cloud data
+let clouds = [];
+function initClouds() {
+  clouds = [];
+  for (let i = 0; i < 5; i++) {
+    clouds.push({
+      x: Math.random() * (canvas.width + 200),
+      y: 40 + Math.random() * 120,
+      s: 0.8 + Math.random() * 0.6,
+    });
+  }
+}
+
+// ── Dimensions (dynamic) ──────────────────────────────────────
+function BIN_W()    { return Math.max(70, Math.min(110, canvas.width * 0.115)); }
+function BIN_H()    { return BIN_W() * 1.18; }
+function GROUND_Y() { return canvas.height - Math.max(40, canvas.height * 0.07); }
+function ITEM_SIZE(){ return Math.max(32, Math.min(44, canvas.width * 0.055)); }
+
+function getBinX(ratio) { return canvas.width * ratio; }
+
+// ══════════════════════════════════════════════════════════════
+//  DRAW HELPERS
+// ══════════════════════════════════════════════════════════════
+function gradientBg(top, bot) {
+  const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bot);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawCloud(x, y, s) {
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  const parts = [[0,0,28],[22,0,22],[-22,0,20],[8,-16,20],[-10,-14,18]];
+  for (const [ox, oy, r] of parts) {
+    ctx.beginPath();
+    ctx.arc(x + ox*s, y + oy*s, r*s, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function darken(hex, amt=50) {
+  let c = hexToRgb(hex);
+  return `rgb(${Math.max(0,c.r-amt)},${Math.max(0,c.g-amt)},${Math.max(0,c.b-amt)})`;
+}
+function lighten(hex, amt=60) {
+  let c = hexToRgb(hex);
+  return `rgb(${Math.min(255,c.r+amt)},${Math.min(255,c.g+amt)},${Math.min(255,c.b+amt)})`;
+}
+function hexToRgb(hex) {
+  let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return {r,g,b};
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function drawBin(bd) {
+  const bw = BIN_W(), bh = BIN_H(), gy = GROUND_Y();
+  const x = bd.x - bw/2;
+  const y = gy - bh + 10;
+  const clr = bd.clr;
+  const dark = darken(clr);
+  const light = lighten(clr);
+
+  // Shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.3)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 4;
+  roundRect(x, y, bw, bh, 10);
+  ctx.fillStyle = clr;
+  ctx.fill();
+  ctx.restore();
+
+  // Body
+  roundRect(x, y, bw, bh, 10);
+  ctx.fillStyle = clr;
+  ctx.fill();
+
+  // Highlight
+  ctx.fillStyle = light;
+  roundRect(x+4, y+4, 12, bh-20, 5);
+  ctx.fill();
+
+  // Border
+  roundRect(x, y, bw, bh, 10);
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Lid
+  roundRect(x-5, y-11, bw+10, 17, 5);
+  ctx.fillStyle = dark;
+  ctx.fill();
+  roundRect(x-3, y-9, bw+6, 13, 4);
+  ctx.fillStyle = clr;
+  ctx.fill();
+
+  // Opening
+  ctx.beginPath();
+  ctx.ellipse(x+bw/2, y-3, 18, 6, 0, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fill();
+
+  // ♻ symbol
+  const cx = x + bw/2, cy = y + bh/2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.min(18, bw*0.18), 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${Math.max(12, bw*0.17)}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('♻', cx, cy);
+
+  // Label
+  ctx.font = `bold ${Math.max(10, bw*0.13)}px 'Comic Sans MS', cursive`;
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(bd.label, cx, y + bh + 5);
+}
+
+function drawItemShape(item, x, y) {
+  const size = ITEM_SIZE();
+  const clr = item.color;
+  const dark = darken(clr);
+  const s = size / 44; // scale factor
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  switch(item.shape) {
+    case 'bottle':
+      // body
+      roundRect(-10*s, -size/2+10*s, 20*s, (size-10)*s, 5);
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // neck
+      roundRect(-6*s, -size/2-5*s, 12*s, 16*s, 3);
+      ctx.fillStyle = dark; ctx.fill();
+      break;
+
+    case 'can':
+      // body
+      roundRect(-12*s, -size/2+3*s, 24*s, (size-6)*s, 3);
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = '#e0e0e0'; ctx.lineWidth = 2; ctx.stroke();
+      // top ellipse
+      ctx.beginPath();
+      ctx.ellipse(0, -size/2+4*s, 12*s, 5*s, 0, 0, Math.PI*2);
+      ctx.fillStyle = dark; ctx.fill();
+      // bottom ellipse
+      ctx.beginPath();
+      ctx.ellipse(0, size/2-6*s, 12*s, 5*s, 0, 0, Math.PI*2);
+      ctx.fillStyle = dark; ctx.fill();
+      break;
+
+    case 'glass_bottle':
+      // body
+      roundRect(-10*s, -size/2+14*s, 20*s, (size-16)*s, 7);
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // shoulders
+      ctx.beginPath();
+      ctx.moveTo(-6*s, -size/2+14*s);
+      ctx.lineTo(6*s, -size/2+14*s);
+      ctx.lineTo(4*s, -size/2-1*s);
+      ctx.lineTo(-4*s, -size/2-1*s);
+      ctx.closePath();
+      ctx.fillStyle = clr; ctx.fill();
+      // neck
+      roundRect(-4*s, -size/2-8*s, 8*s, 9*s, 2);
+      ctx.fillStyle = dark; ctx.fill();
+      break;
+
+    case 'paper':
+      roundRect(-16*s, -size/2+5*s, 32*s, (size-5)*s, 3);
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      for (let i=0; i<3; i++) {
+        const yl = -size/2+14*s + i*8*s;
+        ctx.beginPath(); ctx.moveTo(-10*s, yl); ctx.lineTo(10*s, yl);
+        ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.stroke();
+      }
+      break;
+
+    case 'box':
+      roundRect(-16*s, -size/2+8*s, 32*s, (size-8)*s, 3);
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // flap
+      ctx.beginPath();
+      ctx.moveTo(-16*s, -size/2+8*s);
+      ctx.lineTo(0, -size/2-3*s);
+      ctx.lineTo(16*s, -size/2+8*s);
+      ctx.closePath();
+      ctx.fillStyle = lighten(clr, 30); ctx.fill();
+      break;
+
+    case 'bag':
+      ctx.beginPath();
+      ctx.moveTo(0, -size/2);
+      ctx.lineTo(14*s, -size/2+12*s);
+      ctx.lineTo(12*s, size/2-4*s);
+      ctx.lineTo(-12*s, size/2-4*s);
+      ctx.lineTo(-14*s, -size/2+12*s);
+      ctx.closePath();
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // handle
+      ctx.beginPath();
+      ctx.arc(0, -size/2-1*s, 7*s, Math.PI, 0);
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      break;
+
+    case 'paint_can':
+      roundRect(-12*s, -size/2+6*s, 24*s, (size-6)*s, 5);
+      ctx.fillStyle = clr; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // lid
+      ctx.beginPath();
+      ctx.ellipse(0, -size/2+7*s, 12*s, 5*s, 0, 0, Math.PI*2);
+      ctx.fillStyle = dark; ctx.fill();
+      // handle
+      ctx.beginPath();
+      ctx.arc(0, -size/2, 8*s, Math.PI, 0);
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.5; ctx.stroke();
+      break;
+  }
+  ctx.restore();
+
+  // Label
+  ctx.fillStyle = COLORS.black;
+  ctx.font = `bold ${Math.max(9, size*0.28)}px 'Comic Sans MS', cursive`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(item.name, x, y + size/2 + 4);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CLASSES
+// ══════════════════════════════════════════════════════════════
+class FallingItem {
+  constructor(level) {
+    this.data  = ITEMS_DATA[Math.floor(Math.random() * ITEMS_DATA.length)];
+    this.x     = 60 + Math.random() * (canvas.width - 120);
+    this.y     = -60;
+    this.speed = level.velMin + Math.random() * (level.velMax - level.velMin);
+    // Scale speed to canvas height for consistency
+    this.speed *= canvas.height / 650;
+  }
+  draw() {
+    drawItemShape(this.data, this.x, this.y);
+  }
+}
+
+class FloatText {
+  constructor(text, x, y, color) {
+    this.text  = text;
+    this.x = x; this.y = y;
+    this.color = color;
+    this.life  = 90;
+    this.alpha = 1;
+  }
+  update() {
+    this.y    -= 1.3;
+    this.life -= 1;
+    this.alpha = this.life / 90;
+  }
+  draw() {
+    if (this.life <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.fillStyle = this.color;
+    ctx.font = `bold ${Math.max(14, canvas.width*0.04)}px 'Comic Sans MS', cursive`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.text, this.x, this.y);
+    ctx.restore();
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  GAME LOGIC
+// ══════════════════════════════════════════════════════════════
+function shuffleBins() {
+  // Build new x positions based on canvas width
+  const xRatios = [0.18, 0.38, 0.62, 0.82];
+  const ratios = [...xRatios].sort(() => Math.random() - 0.5);
+  bins = BINS_BASE.map((bd, i) => ({ ...bd, x: canvas.width * ratios[i] }));
+}
+
+function restartGame() {
+  score        = 0;
+  currentLevel = 0;
+  timer        = LEVELS[0].tempo * 60;
+  items        = [];
+  floats       = [];
+  spawnTimer   = 0;
+  shuffleBins();
+}
+
+function getBinRect(bd) {
+  const bw = BIN_W(), bh = BIN_H(), gy = GROUND_Y();
+  return { x: bd.x - bw/2, y: gy - bh + 10, w: bw, h: bh };
+}
+
+function collides(item, bin) {
+  const r  = getBinRect(bin);
+  const sz = ITEM_SIZE();
+  return item.x + sz/2 > r.x && item.x - sz/2 < r.x + r.w &&
+         item.y + sz/2 > r.y && item.y - sz/2 < r.y + r.h;
+}
+
+// ── HUD updates ───────────────────────────────────────────────
+function updateHUD() {
+  const secs = Math.max(0, Math.ceil(timer / 60));
+  const hudScore = document.getElementById('hudScore');
+  const hudTime  = document.getElementById('hudTime');
+  const hudLevel = document.getElementById('hudLevel');
+  hudScore.textContent = score;
+  hudTime.textContent  = secs + 's';
+  hudLevel.textContent = 'Nível: ' + LEVELS[currentLevel].nome;
+  hudTime.className    = 'hud-time' + (secs <= 5 ? ' urgent' : '');
+
+  const maxTime = LEVELS[currentLevel].tempo;
+  const bar = document.getElementById('timeBar');
+  const pct = secs / maxTime;
+  bar.style.width = (pct * 100) + '%';
+  const r = Math.round(255 * (1 - pct));
+  const g = Math.round(200 * pct);
+  bar.style.background = `rgb(${r},${g},30)`;
+}
+
+// ── Screens ───────────────────────────────────────────────────
+function showScreen(id) {
+  ['menuScreen','transitionScreen','gameOverScreen'].forEach(s =>
+    document.getElementById(s).classList.add('hidden')
+  );
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('timeBarWrap').classList.add('hidden');
+  document.getElementById('touchControls').classList.add('hidden');
+
+  if (id === 'game') {
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('timeBarWrap').classList.remove('hidden');
+    document.getElementById('touchControls').classList.remove('hidden');
+  } else if (id) {
+    document.getElementById(id).classList.remove('hidden');
+  }
+}
+
+function showTransition() {
+  const next = LEVELS[currentLevel];
+  document.getElementById('transLevelName').textContent = next.nome;
+  const descs = [
+    'Comece devagar e aprenda as lixeiras!',
+    'Agora mais rápido! Capte em dobro!',
+    'Desafio extremo! Você consegue?'
+  ];
+  document.getElementById('transDesc').textContent = descs[currentLevel] || '';
+  document.getElementById('transInfo').innerHTML =
+    `⏱️ Tempo: <b>${next.tempo} segundos</b><br>⚡ Velocidade: mais rápida`;
+  document.getElementById('transScore').textContent = `Pontos até agora: ${score}`;
+  showScreen('transitionScreen');
+}
+
+function showGameOver() {
+  document.getElementById('overScore').textContent = score + ' pontos';
+  let msg;
+  if (score >= 15) msg = '🏆 Incrível! Campeão da reciclagem!';
+  else if (score >= 8) msg = '👏 Muito bem! Continue reciclando!';
+  else if (score >= 3) msg = '👍 Bom começo! Pratique mais!';
+  else msg = '💪 Tente novamente e aprenda mais!';
+  document.getElementById('overMsg').textContent = msg;
+  showScreen('gameOverScreen');
+}
+
+// ── Draw Game ─────────────────────────────────────────────────
+function drawGame() {
+  // Sky
+  gradientBg(COLORS.skyTop, COLORS.skyBot);
+
+  // Clouds
+  for (const c of clouds) {
+    c.x += 0.3;
+    if (c.x > canvas.width + 150) c.x = -150;
+    drawCloud(c.x, c.y, c.s);
+  }
+
+  // Grass
+  ctx.fillStyle = COLORS.grass;
+  ctx.fillRect(0, GROUND_Y(), canvas.width, canvas.height - GROUND_Y());
+
+  // Ground stripe
+  ctx.fillStyle = COLORS.ground;
+  ctx.fillRect(0, GROUND_Y() + 10, canvas.width, 8);
+
+  // Bins
+  for (const bd of bins) drawBin(bd);
+
+  // Items
+  for (const it of items) it.draw();
+
+  // Float texts
+  for (const ft of floats) ft.draw();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MAIN LOOP
+// ══════════════════════════════════════════════════════════════
+let lastTime = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+
+  const dt = Math.min((ts - lastTime) / (1000/60), 3); // capped delta
+  lastTime = ts;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (state === STATE.GAME) {
+    // Recalculate bin x positions if canvas resized
+    bins.forEach(bd => {
+      // positions are ratios stored in bd.xRatio equivalent — use fixed positions
+    });
+
+    // Keyboard movement
+    const controllable = items.filter(it => it.y > 0);
+    if (controllable.length) {
+      const target = controllable.reduce((a, b) => a.y > b.y ? a : b);
+      const spd = SIDE_SPEED * (canvas.width / 900) * dt;
+      if (keys['ArrowLeft']  || keys['KeyA'] || touchLeft)  target.x = Math.max(30, target.x - spd);
+      if (keys['ArrowRight'] || keys['KeyD'] || touchRight) target.x = Math.min(canvas.width - 30, target.x + spd);
+    }
+
+    // Timer
+    timer -= dt;
+    if (timer <= 0) {
+      if (currentLevel < LEVELS.length - 1) {
+        currentLevel++;
+        showTransition();
+        state = STATE.TRANSITION;
+      } else {
+        state = STATE.OVER;
+        showGameOver();
+      }
+      return drawGame();
+    }
+
+    // Spawn
+    spawnTimer += dt;
+    if (spawnTimer >= SPAWN_INTERVAL && items.length < MAX_ITEMS) {
+      items.push(new FallingItem(LEVELS[currentLevel]));
+      spawnTimer = 0;
+    }
+
+    // Move items
+    const gy     = GROUND_Y();
+    const binTop = gy - BIN_H() + 10;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.speed * dt;
+
+      if (it.y >= binTop - 10) {
+        let hit = false;
+        for (const bd of bins) {
+          if (collides(it, bd)) {
+            if (it.data.bin === bd.color) {
+              score++;
+              floats.push(new FloatText('+1 Ponto!', it.x, it.y-20, '#00C800'));
+            } else {
+              floats.push(new FloatText('Lixeira errada!', it.x, it.y-20, COLORS.red));
+            }
+            items.splice(i, 1);
+            hit = true;
+            break;
+          }
+        }
+        if (!hit && it.y > canvas.height + 30) {
+          floats.push(new FloatText('Perdeu!', it.x, gy - 20, COLORS.orange));
+          items.splice(i, 1);
+        }
+      }
+    }
+
+    // Update floats
+    for (let i = floats.length - 1; i >= 0; i--) {
+      floats[i].update();
+      if (floats[i].life <= 0) floats.splice(i, 1);
+    }
+
+    updateHUD();
+    drawGame();
+
+  } else if (state === STATE.MENU || state === STATE.TRANSITION || state === STATE.OVER) {
+    // draw subtle animated background behind overlay
+    gradientBg('#1a5c1a', '#3aaa3a');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INPUT
+// ══════════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => { keys[e.code] = true; });
+document.addEventListener('keyup',   e => { keys[e.code] = false; });
+
+let touchLeft = false, touchRight = false;
+const btnL = document.getElementById('btnLeft');
+const btnR = document.getElementById('btnRight');
+btnL.addEventListener('touchstart', e => { e.preventDefault(); touchLeft = true; }, {passive:false});
+btnL.addEventListener('touchend',   e => { e.preventDefault(); touchLeft = false; }, {passive:false});
+btnR.addEventListener('touchstart', e => { e.preventDefault(); touchRight = true; }, {passive:false});
+btnR.addEventListener('touchend',   e => { e.preventDefault(); touchRight = false; }, {passive:false});
+btnL.addEventListener('mousedown',  () => touchLeft = true);
+btnL.addEventListener('mouseup',    () => touchLeft = false);
+btnR.addEventListener('mousedown',  () => touchRight = true);
+btnR.addEventListener('mouseup',    () => touchRight = false);
+
+// Swipe detection on canvas
+let touchStartX = null;
+canvas.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+}, {passive:true});
+canvas.addEventListener('touchmove', e => {
+  if (state !== STATE.GAME || touchStartX === null) return;
+  const dx = e.touches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 10) {
+    const controllable = items.filter(it => it.y > 0);
+    if (controllable.length) {
+      const target = controllable.reduce((a,b) => a.y > b.y ? a : b);
+      target.x = Math.max(30, Math.min(canvas.width-30, target.x + dx * 0.5));
+    }
+    touchStartX = e.touches[0].clientX;
+  }
+}, {passive:true});
+
+// ── UI buttons ────────────────────────────────────────────────
+document.getElementById('btnPlay').addEventListener('click', () => {
+  restartGame();
+  state = STATE.GAME;
+  initClouds();
+  showScreen('game');
+});
+document.getElementById('btnContinue').addEventListener('click', () => {
+  shuffleBins();
+  timer = LEVELS[currentLevel].tempo * 60;
+  items = []; floats = []; spawnTimer = 0;
+  state = STATE.GAME;
+  showScreen('game');
+});
+document.getElementById('btnAgain').addEventListener('click', () => {
+  restartGame();
+  state = STATE.GAME;
+  initClouds();
+  showScreen('game');
+});
+document.getElementById('btnMenu').addEventListener('click', () => {
+  state = STATE.MENU;
+  showScreen('menuScreen');
+});
+
+// Keyboard shortcuts on overlay screens
+document.addEventListener('keydown', e => {
+  if (state === STATE.MENU && (e.code === 'Enter' || e.code === 'Space')) {
+    restartGame(); state = STATE.GAME; initClouds(); showScreen('game');
+  }
+  if (state === STATE.TRANSITION && (e.code === 'Enter' || e.code === 'Space')) {
+    document.getElementById('btnContinue').click();
+  }
+  if (state === STATE.OVER) {
+    if (e.code === 'Enter' || e.code === 'Space') document.getElementById('btnAgain').click();
+    if (e.code === 'KeyM') document.getElementById('btnMenu').click();
+  }
+  if (state === STATE.GAME && e.code === 'KeyR') { restartGame(); showScreen('game'); }
+});
+
+// ── Init ──────────────────────────────────────────────────────
+state = STATE.MENU;
+initClouds();
+restartGame();
+showScreen('menuScreen');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
